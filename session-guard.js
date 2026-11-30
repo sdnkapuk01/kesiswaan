@@ -1,14 +1,15 @@
-const PORTAL_URL = 'https://sdnkapuk01.github.io/hebat/';
-const SESSION_STORAGE_KEY = 'sdnkapuk01_portal_session_v1';
+(function (global) {
+  const STORAGE_KEY = 'sdnkapuk01_portal_session_v1';
+  const PORTAL_URL = 'https://sdnkapuk01.github.io/hebat/';
 
-const PortalGuard = (() => {
   function getSession() {
     try {
-      const raw = localStorage.getItem(SESSION_STORAGE_KEY);
+      const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) return null;
       const session = JSON.parse(raw);
-      if (!session || !session.token || Date.now() > Number(session.expiresAt)) {
-        localStorage.removeItem(SESSION_STORAGE_KEY);
+      if (!session || !session.token) return null;
+      if (session.expiresAt && Date.now() > Number(session.expiresAt)) {
+        localStorage.removeItem(STORAGE_KEY);
         return null;
       }
       return session;
@@ -25,27 +26,21 @@ const PortalGuard = (() => {
     }
 
     const role = String(session.role || 'viewer').toLowerCase();
-    const allowed = Array.isArray(session.allowedModules) ? session.allowedModules : [];
-    const hasAccess = role === 'admin' || allowed.includes('ALL') || allowed.includes(moduleKey);
+    const allowed = Array.isArray(session.allowedModules)
+      ? session.allowedModules
+      : String(session.allowedModules || 'ALL').split(',').map(m => m.trim()).filter(Boolean);
 
-    if (!hasAccess) {
-      window.location.replace(PORTAL_URL);
+    if (moduleKey && role !== 'admin' && !allowed.includes('ALL') && !allowed.includes(moduleKey)) {
       return null;
     }
-
-    // Teruskan token & role ke iframe GAS saat DOM siap
-    window.addEventListener('DOMContentLoaded', () => {
-      const iframe = document.querySelector('iframe');
-      if (iframe && iframe.src) {
-        const url = new URL(iframe.src);
-        url.searchParams.set('token', session.token);
-        url.searchParams.set('role', role);
-        iframe.src = url.toString();
-      }
-    });
 
     return session;
   }
 
-  return { init, getSession };
-})();
+  global.PortalGuard = {
+    STORAGE_KEY,
+    PORTAL_URL,
+    getSession,
+    init
+  };
+})(window);
