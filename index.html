@@ -9,7 +9,9 @@
   <link rel="apple-touch-icon" href="logo-sdnkapuk01.png" />
   <script src="./session-guard.js"></script>
   <script>
-    PortalGuard.init('kesiswaan');
+    if (window.PortalGuard && typeof PortalGuard.init === 'function') {
+      PortalGuard.init('kesiswaan');
+    }
   </script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -25,8 +27,8 @@
   <div id="app-container" style="width:100%; height:100%;"></div>
 
   <script>
-    const PORTAL_URL = '[https://sdnkapuk01.github.io/hebat/](https://sdnkapuk01.github.io/hebat/)';
-    const MODULE_KEY = 'kesiswaan'; // Ubah sesuai modul: 'kesiswaan', 'surat-masuk', 'surat-keluar', 'generator-soal'
+    const PORTAL_URL = 'https://sdnkapuk01.github.io/hebat/';
+    const MODULE_KEY = 'kesiswaan';
     const GAS_APP_URL = 'https://script.google.com/macros/s/AKfycbztCPHDEBb3zlP0amyHowSOEw7ZAD3xLXEbRPfqEBxMqAq3MCRVs_RrxEHbtMnK_gFNew/exec';
 
     (function initSecureIframe() {
@@ -40,15 +42,18 @@
         }
 
         const session = JSON.parse(raw);
-        if (!session || !session.token || Date.now() > session.expiresAt) {
+        if (!session || !session.token || (session.expiresAt && Date.now() > Number(session.expiresAt))) {
           localStorage.removeItem('sdnkapuk01_portal_session_v1');
           window.location.replace(PORTAL_URL);
           return;
         }
 
-        // Cek hak akses modul untuk operator
-        const allowed = Array.isArray(session.allowedModules) ? session.allowedModules : ['ALL'];
-        if (session.role !== 'admin' && !allowed.includes('ALL') && !allowed.includes(MODULE_KEY)) {
+        const role = String(session.role || 'viewer').trim().toLowerCase();
+        const allowed = Array.isArray(session.allowedModules)
+          ? session.allowedModules
+          : String(session.allowedModules || 'ALL').split(',').map(m => m.trim()).filter(Boolean);
+
+        if (role !== 'admin' && !allowed.includes('ALL') && !allowed.includes(MODULE_KEY)) {
           container.innerHTML = `
             <div class="guard-msg">
               <div>
@@ -60,12 +65,11 @@
           return;
         }
 
-        // Bangun URL GAS dengan parameter sesi dari Portal
         const targetUrl = new URL(GAS_APP_URL);
-        targetUrl.searchParams.set('token', session.token);
-        targetUrl.searchParams.set('role', session.role);
-        targetUrl.searchParams.set('user', session.username);
-        targetUrl.searchParams.set('nama', session.nama);
+        targetUrl.searchParams.set('token', String(session.token || '').trim());
+        targetUrl.searchParams.set('role', role);
+        targetUrl.searchParams.set('user', String(session.username || session.user || '').trim());
+        targetUrl.searchParams.set('nama', String(session.nama || '').trim());
 
         container.innerHTML = `
           <iframe
