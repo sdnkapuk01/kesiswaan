@@ -1,3 +1,29 @@
+// Tangkap sesi SSO yang dikirim oleh Portal Utama GAS melalui URL (?token=...&role=...&user=...&nama=...)
+(function syncSsoFromUrl() {
+  try {
+    const params = new URLSearchParams(window.location.search || window.location.hash.replace(/^#/, '?'));
+    const token = params.get('token') || params.get('sso_token');
+    if (token) {
+      const sessionObj = {
+        token: token,
+        role: (params.get('role') || 'viewer').toLowerCase(),
+        username: params.get('user') || '',
+        nama: params.get('nama') || 'Pengguna Portal',
+        allowedModules: (params.get('modules') || 'ALL').split(',').filter(Boolean),
+        expiresAt: Number(params.get('expires') || (Date.now() + 12 * 60 * 60 * 1000)),
+      };
+      localStorage.setItem('sdnkapuk01_portal_session_v1', JSON.stringify(sessionObj));
+
+      // Bersihkan token dari address bar setelah tersimpan di localStorage GitHub Pages
+      if (window.history && window.history.replaceState) {
+        const cleanUrl = new URL(window.location.href);
+        ['token', 'sso_token', 'role', 'user', 'nama', 'modules', 'expires'].forEach((k) => cleanUrl.searchParams.delete(k));
+        cleanUrl.hash = '';
+        window.history.replaceState({}, document.title, cleanUrl.toString());
+      }
+    }
+  } catch (e) {}
+})();
 (function (global) {
   const STORAGE_KEY = 'sdnkapuk01_portal_session_v1';
   const PORTAL_URL = 'https://sdnkapuk01.github.io/hebat/';
