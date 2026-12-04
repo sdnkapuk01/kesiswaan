@@ -2,85 +2,176 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Kesiswaan - SDN Kapuk 01</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Sistem Informasi Data Siswa - SD Negeri Kapuk 01</title>
+
+  <!-- Favicon Utama & Fallback -->
   <link rel="icon" type="image/png" href="logo-sdnkapuk01.png" />
   <link rel="shortcut icon" type="image/png" href="logo-sdnkapuk01.png" />
   <link rel="apple-touch-icon" href="logo-sdnkapuk01.png" />
-  <script src="./session-guard.js"></script>
-  <script>
-    if (window.PortalGuard && typeof PortalGuard.init === 'function') {
-      PortalGuard.init('kesiswaan');
-    }
-  </script>
+
+  <meta name="description" content="Sistem Informasi Data Siswa (SIDS) - SD Negeri Kapuk 01, Jakarta Barat" />
+  <meta name="theme-color" content="#0B1F3A" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    html, body { width: 100%; height: 100%; overflow: hidden; background-color: #ffffff; font-family: system-ui, -apple-system, sans-serif; }
-    iframe { width: 100%; height: 100%; border: none; display: block; }
-    .guard-msg {
-      display: flex; align-items: center; justify-content: center;
-      height: 100%; text-align: center; padding: 24px; color: #1e293b;
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background-color: #0B1F3A;
+    }
+    #appFrame {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border: none;
+      display: block;
+      background-color: #F4F7FB;
+      z-index: 10;
+    }
+    .loader-bg {
+      background: linear-gradient(135deg, #0B1F3A 0%, #1E3A8A 55%, #0284C7 100%);
     }
   </style>
 </head>
 <body>
-  <div id="app-container" style="width:100%; height:100%;"></div>
+
+  <!-- LAYAR PEMUATAN AWAL (SPLASH SCREEN) -->
+  <div id="loadingOverlay" class="loader-bg fixed inset-0 z-20 flex flex-col items-center justify-center p-6 text-white transition-opacity duration-500">
+    <div class="w-20 h-20 rounded-3xl bg-white p-2.5 shadow-2xl border border-white/30 flex items-center justify-center mb-4">
+      <img src="logo-sdnkapuk01.png"
+        onerror="this.onerror=null;this.src='https://lh3.googleusercontent.com/d/15GIdBj1TLGum-FOulqeEAq8-3QtqXY3k';"
+        alt="Logo SD Negeri Kapuk 01"
+        class="w-full h-full object-contain" />
+    </div>
+    <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-center">
+      SISTEM INFORMASI DATA SISWA
+    </h1>
+    <p class="text-xs text-sky-200 font-semibold mt-1 text-center">
+      SD Negeri Kapuk 01 • Memuat Aplikasi...
+    </p>
+    <div class="mt-5 w-44 h-1.5 bg-white/20 rounded-full overflow-hidden">
+      <div class="h-full bg-amber-300 rounded-full animate-pulse w-3/4"></div>
+    </div>
+    <a id="directFallbackLink"
+      href="https://script.google.com/macros/s/AKfycbxJfduTJpVKxjY4Yhc3yc10reriBMtpx34nxxbmgWJNG9vabtH9LfHib2m7lbLwqeY3RA/exec"
+      target="_top"
+      class="mt-6 text-[11px] text-sky-100/80 hover:text-white underline transition">
+      Klik di sini jika halaman tidak terbuka otomatis
+    </a>
+  </div>
+
+  <!-- IFRAME UTAMA APLIKASI GOOGLE APPS SCRIPT -->
+  <iframe
+    id="appFrame"
+    title="Sistem Informasi Data Siswa - SD Negeri Kapuk 01"
+    allow="clipboard-read; clipboard-write; fullscreen; popups; popups-to-escape-sandbox"
+    sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-modals allow-downloads">
+  </iframe>
 
   <script>
-    const PORTAL_URL = 'https://sdnkapuk01.github.io/hebat/';
-    const MODULE_KEY = 'kesiswaan';
-    const GAS_APP_URL = 'https://script.google.com/macros/s/AKfycbztCPHDEBb3zlP0amyHowSOEw7ZAD3xLXEbRPfqEBxMqAq3MCRVs_RrxEHbtMnK_gFNew/exec';
+    (function () {
+      const GAS_EXEC_URL = 'https://script.google.com/macros/s/AKfycbxJfduTJpVKxjY4Yhc3yc10reriBMtpx34nxxbmgWJNG9vabtH9LfHib2m7lbLwqeY3RA/exec';
+      const PORTAL_URL = 'https://sdnkapuk01.github.io/hebat/';
+      const MODULE_KEY = 'kesiswaan';
+      const STORAGE_KEY = 'sdnkapuk01_portal_session_v1';
 
-    (function initSecureIframe() {
-      const container = document.getElementById('app-container');
+      const frame = document.getElementById('appFrame');
+      const overlay = document.getElementById('loadingOverlay');
+      const fallbackLink = document.getElementById('directFallbackLink');
 
+      // Sinkronisasi sesi SSO dari query/hash URL jika ada (selaras dengan session-guard.js)
       try {
-        const raw = localStorage.getItem('sdnkapuk01_portal_session_v1');
-        if (!raw) {
-          window.location.replace(PORTAL_URL);
-          return;
+        const params = new URLSearchParams(window.location.search || window.location.hash.replace(/^#/, '?'));
+        const tokenParam = params.get('token') || params.get('sso_token');
+        if (tokenParam) {
+          const syncedSession = {
+            token: tokenParam,
+            role: String(params.get('role') || 'viewer').trim().toLowerCase(),
+            username: params.get('user') || '',
+            nama: params.get('nama') || 'Pengguna Portal',
+            allowedModules: String(params.get('modules') || 'ALL').split(',').map(m => m.trim()).filter(Boolean),
+            expiresAt: Number(params.get('expires') || (Date.now() + 12 * 60 * 60 * 1000))
+          };
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(syncedSession));
+
+          if (window.history && window.history.replaceState) {
+            const cleanUrl = new URL(window.location.href);
+            ['token', 'sso_token', 'role', 'user', 'nama', 'modules', 'expires'].forEach(k => cleanUrl.searchParams.delete(k));
+            cleanUrl.hash = '';
+            window.history.replaceState({}, document.title, cleanUrl.toString());
+          }
         }
+      } catch (e) {}
 
-        const session = JSON.parse(raw);
-        if (!session || !session.token || (session.expiresAt && Date.now() > Number(session.expiresAt))) {
-          localStorage.removeItem('sdnkapuk01_portal_session_v1');
-          window.location.replace(PORTAL_URL);
-          return;
+      // Baca sesi tersimpan & pastikan parameter autentikasi diteruskan ke GAS
+      const targetUrlObj = new URL(GAS_EXEC_URL);
+      try {
+        const rawSession = localStorage.getItem(STORAGE_KEY);
+        if (rawSession) {
+          const sess = JSON.parse(rawSession);
+          if (sess && sess.token && (!sess.expiresAt || Date.now() <= Number(sess.expiresAt))) {
+            const role = String(sess.role || 'viewer').trim().toLowerCase();
+            const allowed = Array.isArray(sess.allowedModules)
+              ? sess.allowedModules
+              : String(sess.allowedModules || 'ALL').split(',').map(m => m.trim()).filter(Boolean);
+
+            if (role !== 'admin' && !allowed.includes('ALL') && !allowed.includes(MODULE_KEY)) {
+              window.location.replace(PORTAL_URL);
+              return;
+            }
+
+            targetUrlObj.searchParams.set('token', String(sess.token).trim());
+            targetUrlObj.searchParams.set('role', role);
+            targetUrlObj.searchParams.set('user', String(sess.username || sess.user || '').trim());
+            targetUrlObj.searchParams.set('nama', String(sess.nama || '').trim());
+          }
         }
+      } catch (e) {}
 
-        const role = String(session.role || 'viewer').trim().toLowerCase();
-        const allowed = Array.isArray(session.allowedModules)
-          ? session.allowedModules
-          : String(session.allowedModules || 'ALL').split(',').map(m => m.trim()).filter(Boolean);
-
-        if (role !== 'admin' && !allowed.includes('ALL') && !allowed.includes(MODULE_KEY)) {
-          container.innerHTML = `
-            <div class="guard-msg">
-              <div>
-                <h2 style="margin-bottom:8px;">Akses Modul Dibatasi</h2>
-                <p style="color:#64748b; margin-bottom:16px;">Akun Anda tidak memiliki izin membuka modul <strong>${MODULE_KEY}</strong>.</p>
-                <a href="${PORTAL_URL}" style="padding:10px 18px; background:#0f172a; color:#fff; border-radius:10px; text-decoration:none; font-size:14px;">Kembali ke Portal Utama</a>
-              </div>
-            </div>`;
-          return;
-        }
-
-        const targetUrl = new URL(GAS_APP_URL);
-        targetUrl.searchParams.set('token', String(session.token || '').trim());
-        targetUrl.searchParams.set('role', role);
-        targetUrl.searchParams.set('user', String(session.username || session.user || '').trim());
-        targetUrl.searchParams.set('nama', String(session.nama || '').trim());
-
-        container.innerHTML = `
-          <iframe
-            src="${targetUrl.toString()}"
-            title="Kesiswaan - SDN Kapuk 01"
-            allow="clipboard-read; clipboard-write; camera; microphone"
-            loading="eager"
-          ></iframe>`;
-      } catch (e) {
-        window.location.replace(PORTAL_URL);
+      // Fallback meneruskan query parameter jika belum terpasang dari localStorage
+      const currentSearch = window.location.search || '';
+      if (currentSearch) {
+        const extraParams = new URLSearchParams(currentSearch);
+        extraParams.forEach((val, key) => {
+          if (!targetUrlObj.searchParams.has(key)) {
+            targetUrlObj.searchParams.set(key, val);
+          }
+        });
       }
+
+      const targetUrl = targetUrlObj.toString();
+
+      if (fallbackLink) {
+        fallbackLink.href = targetUrl;
+      }
+
+      function hideLoader() {
+        if (!overlay || overlay.dataset.hidden === 'true') return;
+        overlay.dataset.hidden = 'true';
+        overlay.style.opacity = '0';
+        setTimeout(function () {
+          overlay.style.display = 'none';
+        }, 450);
+      }
+
+      frame.addEventListener('load', hideLoader);
+      frame.src = targetUrl;
+
+      // Pengaman otomatis menutup layar muat setelah 5 detik
+      setTimeout(hideLoader, 5000);
     })();
   </script>
 </body>
