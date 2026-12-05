@@ -11,6 +11,8 @@
   <link rel="apple-touch-icon" href="logo-sdnkapuk01.png" />
 
   <meta name="description" content="Sistem Informasi Data Siswa (SIDS) - SD Negeri Kapuk 01, Jakarta Barat" />
+  <meta name="apple-mobile-web-app-title" content="Sistem Informasi Data Siswa" />
+  <meta name="application-name" content="Sistem Informasi Data Siswa" />
   <meta name="theme-color" content="#0B1F3A" />
 
   <script src="https://cdn.tailwindcss.com"></script>
@@ -111,6 +113,7 @@
             const cleanUrl = new URL(window.location.href);
             ['token', 'sso_token', 'role', 'user', 'nama', 'modules', 'expires'].forEach(k => cleanUrl.searchParams.delete(k));
             cleanUrl.hash = '';
+            document.title = 'Sistem Informasi Data Siswa - SD Negeri Kapuk 01';
             window.history.replaceState({}, document.title, cleanUrl.toString());
           }
         }
